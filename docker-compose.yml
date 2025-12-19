@@ -1,0 +1,53 @@
+version: "3.8"
+
+services:
+  # 1. Banco de Dados
+  db:
+    image: mysql:8.0
+    container_name: controle_horas_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword # Senha do root (podes mudar)
+      MYSQL_DATABASE: controle_horas
+    volumes:
+      - mysql_data:/var/lib/mysql # Salva os dados mesmo se o container reiniciar
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-network
+
+  # 2. Backend
+  backend:
+    build: ./backend
+    container_name: controle_horas_backend
+    restart: always
+    depends_on:
+      - db
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: db # Nome do serviço do banco acima
+      DB_USER: root
+      DB_PASSWORD: rootpassword # Mesma senha definida acima
+      DB_NAME: controle_horas
+      PORT: 5000
+    networks:
+      - app-network
+
+  # 3. Frontend
+  frontend:
+    build: ./frontend
+    container_name: controle_horas_frontend
+    restart: always
+    ports:
+      - "80:80" # Porta 80 da VPS -> Porta 80 do Nginx
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+volumes:
+  mysql_data:
+
+networks:
+  app-network:
+    driver: bridge
