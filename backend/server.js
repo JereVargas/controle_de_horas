@@ -1,26 +1,28 @@
 const express = require("express");
 const cors = require("cors");
-const http = require("http"); // [NOVO] Importar HTTP
-const { Server } = require("socket.io"); // [NOVO] Importar Socket.io
+const http = require("http");
+const { Server } = require("socket.io");
 require("dotenv").config();
 
 // Rotas
 const horasRoutes = require("./routes/horasRoutes");
 const funcionarioRoutes = require("./routes/funcionarioRoutes");
+const feriadoRoutes = require("./routes/feriadoRoutes");
+const gerenteRoutes = require("./routes/gerenteRoutes");
 
 const app = express();
 const port = process.env.PORT || 5000;
 
-// [NOVO] Configuração do Servidor com Socket.io
+// Configuração do Servidor com Socket.io
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: "*", // Permite conexões de qualquer computador na rede
+    origin: "*",
     methods: ["GET", "POST", "PUT", "DELETE"],
   },
 });
 
-// [NOVO] Middleware para disponibilizar o 'io' em todas as rotas
+// Middleware para disponibilizar o 'io' em todas as rotas
 app.use((req, res, next) => {
   req.io = io;
   next();
@@ -33,13 +35,14 @@ app.use(express.json());
 // Usar as rotas
 app.use("/api/horas", horasRoutes);
 app.use("/api/funcionarios", funcionarioRoutes);
+app.use("/api/feriados", feriadoRoutes);
+app.use("/api/gerentes", gerenteRoutes);
 
 // Rota de teste
 app.get("/", (req, res) => {
   res.send("API de Controle de Horas (com WebSockets) está rodando!");
 });
 
-// [IMPORTANTE] Agora usamos server.listen em vez de app.listen
 server.listen(port, () => {
   console.log(`Servidor rodando em http://localhost:${port}`);
 });

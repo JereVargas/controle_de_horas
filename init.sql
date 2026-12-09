@@ -1,0 +1,37 @@
+CREATE DATABASE IF NOT EXISTS controle_horas;
+USE controle_horas;
+
+CREATE TABLE IF NOT EXISTS funcionarios (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(255) NOT NULL,
+  cpf VARCHAR(20) NOT NULL UNIQUE,
+  funcao VARCHAR(100),
+  salario DECIMAL(10, 2) DEFAULT 0,
+  insalubridade BOOLEAN DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS horas (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  funcionario_id INT NULL,
+  gerente VARCHAR(255) NOT NULL,
+  funcionario VARCHAR(255) NOT NULL,
+  data DATE NOT NULL,
+  entrada TIME NULL,
+  saida TIME NULL,
+  entrada_almoco TIME NULL,
+  saida_almoco TIME NULL,
+  CONSTRAINT fk_horas_funcionario
+    FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id)
+    ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS feriados (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  data DATE NOT NULL UNIQUE,
+  descricao VARCHAR(255) NULL
+);
+
+CREATE TABLE IF NOT EXISTS gerentes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(255) NOT NULL UNIQUE
+);
