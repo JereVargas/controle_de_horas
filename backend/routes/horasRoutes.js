@@ -13,6 +13,39 @@ router.get("/", async (req, res) => {
   }
 });
 
+// POST /api/horas/lote (Criar vários registros em remessa)
+router.post("/lote", async (req, res) => {
+  try {
+    const { gerente, funcionario, datas } = req.body;
+    if (!gerente || !funcionario || !Array.isArray(datas) || datas.length === 0) {
+      return res.status(400).json({
+        message: "Gerente, funcionário e ao menos uma data são obrigatórios.",
+      });
+    }
+
+    const resultado = await horasModel.createLote(req.body);
+    if (resultado.inseridos > 0) {
+      req.io.emit("atualizacao_tabela_horas", {
+        acao: "create_lote",
+        inseridos: resultado.inseridos,
+      });
+    }
+
+    res.status(201).json(resultado);
+  } catch (err) {
+    console.error("Erro em POST /api/horas/lote:", err);
+    if (
+      err.code === "ALMOCO_INCOMPLETO" ||
+      err.code === "HORARIO_INVALIDO" ||
+      err.code === "DATAS_OBRIGATORIAS" ||
+      err.code === "LIMITE_REMESSA"
+    ) {
+      return res.status(400).json({ message: err.message });
+    }
+    res.status(500).json({ message: err.message });
+  }
+});
+
 // POST /api/horas (Criar)
 router.post("/", async (req, res) => {
   try {
@@ -32,7 +65,7 @@ router.post("/", async (req, res) => {
     if (err.code === "REGISTRO_DUPLICADO") {
       return res.status(409).json({ message: err.message });
     }
-    if (err.code === "ALMOCO_INCOMPLETO") {
+    if (err.code === "ALMOCO_INCOMPLETO" || err.code === "HORARIO_INVALIDO") {
       return res.status(400).json({ message: err.message });
     }
     res.status(500).json({ message: err.message });
@@ -63,7 +96,7 @@ router.put("/:id", async (req, res) => {
     if (err.code === "REGISTRO_DUPLICADO") {
       return res.status(409).json({ message: err.message });
     }
-    if (err.code === "ALMOCO_INCOMPLETO") {
+    if (err.code === "ALMOCO_INCOMPLETO" || err.code === "HORARIO_INVALIDO") {
       return res.status(400).json({ message: err.message });
     }
     res.status(500).json({ message: err.message });

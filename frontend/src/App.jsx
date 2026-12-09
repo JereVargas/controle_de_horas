@@ -3,6 +3,14 @@ import axios from "axios";
 import * as XLSX from "xlsx";
 import { io } from "socket.io-client";
 import { FERIADOS_INICIAIS } from "./feriadosPadrao";
+import {
+  DateRangePickerPopover,
+  SingleDatePickerPopover,
+  addDays,
+  dateToISO,
+  isoToDate,
+} from "@/components/ui/date-picker-compact";
+import { BatchDateSelector } from "@/components/ui/batch-date-selector";
 
 // [CONFIGURAÇÃO]
 const API_BASE_URL = "/api";
@@ -38,6 +46,62 @@ const DIAS_SEMANA_NOMES = [
   "Sábado",
 ];
 
+const PRESETS_PERIODO_GERAL = [
+  {
+    id: "today",
+    label: "Hoje",
+    getRange: (today) => ({ start: today, end: today }),
+  },
+  {
+    id: "last7",
+    label: "Últimos 7 dias",
+    getRange: (today) => ({ start: addDays(today, -6), end: today }),
+  },
+  {
+    id: "month",
+    label: "Este mês",
+    getRange: (today) => ({
+      start: new Date(today.getFullYear(), today.getMonth(), 1),
+      end: new Date(today.getFullYear(), today.getMonth() + 1, 0),
+    }),
+  },
+  {
+    id: "ciclo_atual",
+    label: "Ciclo 28–27",
+    getRange: (today) => ({
+      start: new Date(today.getFullYear(), today.getMonth() - 1, 28),
+      end: new Date(today.getFullYear(), today.getMonth(), 27),
+    }),
+  },
+];
+
+const PRESETS_RESUMO = [
+  {
+    id: "ciclo_fechado",
+    label: "Ciclo fechado (28–27)",
+    getRange: (today) => ({
+      start: new Date(today.getFullYear(), today.getMonth() - 2, 28),
+      end: new Date(today.getFullYear(), today.getMonth() - 1, 27),
+    }),
+  },
+  {
+    id: "ciclo_atual",
+    label: "Ciclo atual (28–27)",
+    getRange: (today) => ({
+      start: new Date(today.getFullYear(), today.getMonth() - 1, 28),
+      end: new Date(today.getFullYear(), today.getMonth(), 27),
+    }),
+  },
+  {
+    id: "month",
+    label: "Este mês",
+    getRange: (today) => ({
+      start: new Date(today.getFullYear(), today.getMonth(), 1),
+      end: new Date(today.getFullYear(), today.getMonth() + 1, 0),
+    }),
+  },
+];
+
 // --- Helpers de Data, Moeda, CPF e Tempo ---
 const formatarDataParaInput = (date) => {
   const ano = date.getFullYear();
@@ -60,6 +124,42 @@ const formatarDataBR = (dataVal) => {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "--";
   const [ano, mes, dia] = iso.split("-");
   return `${dia}/${mes}/${ano}`;
+};
+
+const formatarDataParaNomeArquivo = (dataVal) => {
+  const iso = normalizarDataISO(dataVal);
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+  const [ano, mes, dia] = iso.split("-");
+  return `${dia}-${mes}-${ano}`;
+};
+
+const montarSufixoPeriodoArquivo = (
+  dataInicio,
+  dataFim,
+  datasRegistros = []
+) => {
+  let ini = normalizarDataISO(dataInicio);
+  let fim = normalizarDataISO(dataFim);
+
+  if (!ini && !fim && datasRegistros.length > 0) {
+    const ordenadas = datasRegistros
+      .map((d) => normalizarDataISO(d))
+      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+      .sort();
+    if (ordenadas.length > 0) {
+      ini = ordenadas[0];
+      fim = ordenadas[ordenadas.length - 1];
+    }
+  }
+
+  if (ini && fim) {
+    return ini === fim
+      ? `_${formatarDataParaNomeArquivo(ini)}`
+      : `_${formatarDataParaNomeArquivo(ini)}_a_${formatarDataParaNomeArquivo(fim)}`;
+  }
+  if (ini) return `_a_partir_de_${formatarDataParaNomeArquivo(ini)}`;
+  if (fim) return `_ate_${formatarDataParaNomeArquivo(fim)}`;
+  return "";
 };
 
 const getDiaSemanaUTC = (dataVal) => {
@@ -127,6 +227,7 @@ const getMinutosNoturnos = (inicioStr, fimStr) => {
     { inicio: 0, fim: 300 },
     { inicio: 1320, fim: 1440 },
     { inicio: 1440, fim: 1740 },
+    { inicio: 2760, fim: 2880 },
   ];
   let minutosNoturnos = 0;
   for (const periodo of periodosNoturnos) {
@@ -137,6 +238,119 @@ const getMinutosNoturnos = (inicioStr, fimStr) => {
     }
   }
   return minutosNoturnos;
+};
+
+/**
+ * Analisa e valida a consistência cronológica de um lançamento de turno:
+ * - Trata 00:00 + 00:00 no almoço como "sem intervalo" (mantendo intervalos reais como 00:00 às 01:00)
+ * - Verifica se o almoço está estritamente dentro da janela [Entrada, Saída] e na ordem correta
+ */
+const analisarTurno = ({ entrada, saida, entrada_almoco, saida_almoco }) => {
+  const ent = entrada ? String(entrada).trim().substring(0, 5) : "";
+  const sai = saida ? String(saida).trim().substring(0, 5) : "";
+  let almIni = entrada_almoco
+    ? String(entrada_almoco).trim().substring(0, 5)
+    : "";
+  let almFim = saida_almoco ? String(saida_almoco).trim().substring(0, 5) : "";
+
+  // Se o usuário digitou 00:00 nos dois campos de almoço ("zerado"), trata como sem intervalo
+  if (almIni === "00:00" && almFim === "00:00") {
+    almIni = "";
+    almFim = "";
+  }
+
+  if (!ent && !sai && !almIni && !almFim) {
+    return { status: "vazio" };
+  }
+
+  if ((almIni && !almFim) || (!almIni && almFim)) {
+    return {
+      status: "invalido",
+      erro: "Preencha tanto a Entrada Almoço quanto a Saída Almoço, ou deixe ambos em branco.",
+    };
+  }
+
+  if ((almIni || almFim) && (!ent || !sai)) {
+    return {
+      status: "invalido",
+      erro: "Informe Entrada e Saída quando houver horário de almoço.",
+    };
+  }
+
+  const minEntrada = parseTime(ent);
+  const minSaida = parseTime(sai);
+
+  if (minEntrada === null || minSaida === null) {
+    return { status: "incompleto" };
+  }
+
+  if (minEntrada === minSaida) {
+    return {
+      status: "invalido",
+      erro: "O horário de Entrada e Saída não podem ser iguais.",
+    };
+  }
+
+  const tEntrada = minEntrada;
+  const viraDiaSeguinte = minSaida < tEntrada;
+  const tSaida = viraDiaSeguinte ? minSaida + 1440 : minSaida;
+
+  const temAlmoco = Boolean(almIni && almFim);
+  let totalMinutosDia = 0;
+  let minutosIntervalo = 0;
+
+  if (!temAlmoco) {
+    totalMinutosDia = tSaida - tEntrada;
+  } else {
+    const minAlmIni = parseTime(almIni);
+    const minAlmFim = parseTime(almFim);
+    if (minAlmIni === null || minAlmFim === null) {
+      return {
+        status: "invalido",
+        erro: "Horário de almoço inválido.",
+      };
+    }
+    if (minAlmIni === minAlmFim) {
+      return {
+        status: "invalido",
+        erro: "Os horários de início e fim do almoço não podem ser iguais. Deixe em branco se não houve intervalo.",
+      };
+    }
+
+    const tAlmIni = minAlmIni < tEntrada ? minAlmIni + 1440 : minAlmIni;
+    const tAlmFim = minAlmFim < tAlmIni ? minAlmFim + 1440 : minAlmFim;
+
+    if (!(tEntrada < tAlmIni && tAlmIni < tAlmFim && tAlmFim < tSaida)) {
+      return {
+        status: "invalido",
+        erro: "O intervalo de almoço está fora da ordem cronológica entre a Entrada e a Saída.",
+      };
+    }
+
+    minutosIntervalo = tAlmFim - tAlmIni;
+    totalMinutosDia = tAlmIni - tEntrada + (tSaida - tAlmFim);
+  }
+
+  const minutosNoturnosDoDia = !temAlmoco
+    ? getMinutosNoturnos(ent, sai)
+    : getMinutosNoturnos(ent, almIni) + getMinutosNoturnos(almFim, sai);
+
+  const minutosDiurnosDoDia = Math.max(
+    0,
+    totalMinutosDia - minutosNoturnosDoDia
+  );
+
+  return {
+    status: "ok",
+    temAlmoco,
+    almocoInicioLimpo: temAlmoco ? almIni : null,
+    almocoFimLimpo: temAlmoco ? almFim : null,
+    totalMinutosDia,
+    minutosNoturnosDoDia,
+    minutosDiurnosDoDia,
+    minutosIntervalo,
+    viraDiaSeguinte,
+  };
 };
 
 // --- Input com Lista Completa ao Clicar e Busca ao Digitar ---
@@ -437,11 +651,100 @@ function Form({
   const submitButtonRef = useRef(null);
 
   const [salvando, setSalvando] = useState(false);
+  const [modoLancamento, setModoLancamento] = useState("unico"); // "unico" | "remessa"
+  const [remessaInicio, setRemessaInicio] = useState("");
+  const [remessaFim, setRemessaFim] = useState("");
+  const [ignorarSabados, setIgnorarSabados] = useState(true);
+  const [ignorarDomingos, setIgnorarDomingos] = useState(true);
+  const [ignorarFeriados, setIgnorarFeriados] = useState(true);
+  const [ajustesManuaisRemessa, setAjustesManuaisRemessa] = useState({});
 
-  const nomesFuncionarios = useMemo(
-    () => funcionarios.map((f) => f.nome),
-    [funcionarios]
-  );
+  const emModoRemessa = !isEditing && modoLancamento === "remessa";
+
+  const nomesFuncionarios = useMemo(() => {
+    const ativos = funcionarios
+      .filter((f) => f.ativo !== false)
+      .map((f) => f.nome);
+    if (
+      isEditing &&
+      registroEmEdicao?.funcionario &&
+      !ativos.includes(registroEmEdicao.funcionario)
+    ) {
+      ativos.push(registroEmEdicao.funcionario);
+    }
+    return ativos;
+  }, [funcionarios, isEditing, registroEmEdicao]);
+
+  // Datas que já possuem lançamento para o funcionário selecionado (evita colisão na remessa)
+  const datasJaLancadasFuncionario = useMemo(() => {
+    const set = new Set();
+    if (!formData.funcionario || !Array.isArray(registros)) return set;
+    const funcSelecionado = funcionarios.find(
+      (f) => f.nome === formData.funcionario
+    );
+    const nomeAlvo = formData.funcionario.trim().toLowerCase();
+
+    registros.forEach((r) => {
+      const iso = normalizarDataISO(r.data);
+      if (!iso) return;
+      const mesmoId =
+        funcSelecionado &&
+        r.funcionario_id &&
+        Number(r.funcionario_id) === Number(funcSelecionado.id);
+      const mesmoNome =
+        String(r.funcionario || "").trim().toLowerCase() === nomeAlvo;
+      if (mesmoId || mesmoNome) {
+        set.add(iso);
+      }
+    });
+    return set;
+  }, [formData.funcionario, registros, funcionarios]);
+
+  // Calcula o conjunto final de datas selecionadas na remessa
+  const datasSelecionadasRemessaSet = useMemo(() => {
+    const selecionadas = new Set();
+    const iniDt = isoToDate(remessaInicio);
+    const fimDt = isoToDate(remessaFim);
+
+    if (iniDt && fimDt) {
+      const start = fimDt < iniDt ? fimDt : iniDt;
+      const end = fimDt < iniDt ? iniDt : fimDt;
+      let cur = start;
+      let guard = 0;
+      while (cur <= end && guard < 367) {
+        const iso = dateToISO(cur);
+        const dow = cur.getDay();
+        const pularDom = ignorarDomingos && dow === 0;
+        const pularSab = ignorarSabados && dow === 6;
+        const pularFer = ignorarFeriados && feriadosSet.has(iso);
+        if (!pularDom && !pularSab && !pularFer) {
+          selecionadas.add(iso);
+        }
+        cur = addDays(cur, 1);
+        guard += 1;
+      }
+    }
+
+    Object.entries(ajustesManuaisRemessa).forEach(([iso, incluir]) => {
+      if (incluir) {
+        selecionadas.add(iso);
+      } else {
+        selecionadas.delete(iso);
+      }
+    });
+
+    datasJaLancadasFuncionario.forEach((iso) => selecionadas.delete(iso));
+    return selecionadas;
+  }, [
+    remessaInicio,
+    remessaFim,
+    ignorarSabados,
+    ignorarDomingos,
+    ignorarFeriados,
+    feriadosSet,
+    ajustesManuaisRemessa,
+    datasJaLancadasFuncionario,
+  ]);
 
   // Detecta antecipadamente se já existe lançamento para o mesmo funcionário e data
   const registroDuplicadoExistente = useMemo(() => {
@@ -484,6 +787,22 @@ function Form({
     return day === 0 || day === 6 || feriadosSet.has(formData.data);
   }, [formData.data, feriadosSet]);
 
+  const analiseHorario = useMemo(
+    () =>
+      analisarTurno({
+        entrada: formData.entrada,
+        saida: formData.saida,
+        entrada_almoco: formData.entrada_almoco,
+        saida_almoco: formData.saida_almoco,
+      }),
+    [
+      formData.entrada,
+      formData.saida,
+      formData.entrada_almoco,
+      formData.saida_almoco,
+    ]
+  );
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -498,16 +817,53 @@ function Form({
 
   const handleLimpar = () => {
     setFormData(initialState);
+    setRemessaInicio("");
+    setRemessaFim("");
+    setAjustesManuaisRemessa({});
     setRegistroEmEdicao(null);
     if (gerenteRef.current) gerenteRef.current.focus();
+  };
+
+  const handleDesmarcarTodosRemessa = () => {
+    const iniDt = isoToDate(remessaInicio);
+    const fimDt = isoToDate(remessaFim);
+    const novosAjustes = { ...ajustesManuaisRemessa };
+    if (iniDt && fimDt) {
+      const start = fimDt < iniDt ? fimDt : iniDt;
+      const end = fimDt < iniDt ? iniDt : fimDt;
+      let cur = start;
+      let guard = 0;
+      while (cur <= end && guard < 367) {
+        novosAjustes[dateToISO(cur)] = false;
+        cur = addDays(cur, 1);
+        guard += 1;
+      }
+    }
+    Object.keys(novosAjustes).forEach((k) => {
+      novosAjustes[k] = false;
+    });
+    setAjustesManuaisRemessa(novosAjustes);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (salvando) return;
 
-    if (!formData.gerente || !formData.funcionario || !formData.data) {
+    if (!formData.gerente || !formData.funcionario) {
+      alert("Gerente e Funcionário são obrigatórios.");
+      return;
+    }
+
+    if (!emModoRemessa && !formData.data) {
       alert("Gerente, Funcionário e Data são obrigatórios.");
+      return;
+    }
+
+    const datasRemessaArray = Array.from(datasSelecionadasRemessaSet).sort();
+    if (emModoRemessa && datasRemessaArray.length === 0) {
+      alert(
+        "Selecione um período e mantenha ao menos um dia marcado no calendário para lançar em remessa."
+      );
       return;
     }
 
@@ -531,44 +887,85 @@ function Form({
       if (funcionarioRef.current) funcionarioRef.current.focus();
       return;
     }
-
-    // Validação: Almoço deve ter início e fim ou ambos vazios
-    if (
-      (formData.entrada_almoco && !formData.saida_almoco) ||
-      (!formData.entrada_almoco && formData.saida_almoco)
-    ) {
+    if (!isEditing && funcionarioEncontrado.ativo === false) {
       alert(
-        "Preencha tanto a Entrada Almoço quanto a Saída Almoço, ou deixe ambos em branco."
+        `O funcionário "${funcionarioEncontrado.nome}" está INATIVO. Reative o cadastro dele na aba Cadastro antes de lançar novas horas.`
       );
-      if (!formData.entrada_almoco && entradaAlmocoRef.current) {
-        entradaAlmocoRef.current.focus();
-      } else if (saidaAlmocoRef.current) {
-        saidaAlmocoRef.current.focus();
-      }
+      if (funcionarioRef.current) funcionarioRef.current.focus();
       return;
     }
 
-    const registroFinal = {
-      ...formData,
-      funcionario_id: funcionarioEncontrado.id,
-      funcionario: funcionarioEncontrado.nome,
+    if (analiseHorario.status === "invalido") {
+      alert(analiseHorario.erro);
+      return;
+    }
+
+    if (analiseHorario.status === "ok") {
+      if (analiseHorario.totalMinutosDia > 960) {
+        const confirmar = window.confirm(
+          `Atenção: Este lançamento totaliza ${formatarMinutos(
+            analiseHorario.totalMinutosDia
+          )} horas trabalhadas${
+            analiseHorario.viraDiaSeguinte ? " (virando para o dia seguinte)" : ""
+          }.\n\nVerifique se a Saída está no formato 24h (ex: 17:00 em vez de 05:00). Deseja salvar mesmo assim?`
+        );
+        if (!confirmar) return;
+      } else if (analiseHorario.minutosIntervalo > 360) {
+        const confirmar = window.confirm(
+          `Atenção: O intervalo de almoço informado tem ${formatarMinutos(
+            analiseHorario.minutosIntervalo
+          )} de duração. Deseja salvar mesmo assim?`
+        );
+        if (!confirmar) return;
+      }
+    }
+
+    if (emModoRemessa && (!formData.entrada || !formData.saida)) {
+      alert(
+        "No lançamento em remessa, informe ao menos o horário de Entrada e de Saída."
+      );
+      if (!formData.entrada && entradaRef.current) entradaRef.current.focus();
+      else if (saidaRef.current) saidaRef.current.focus();
+      return;
+    }
+
+    const almocoZerado =
+      formData.entrada_almoco === "00:00" && formData.saida_almoco === "00:00";
+
+    const horariosNormalizados = {
       entrada: formData.entrada || null,
       saida: formData.saida || null,
-      entrada_almoco: formData.entrada_almoco || null,
-      saida_almoco: formData.saida_almoco || null,
+      entrada_almoco: almocoZerado ? null : formData.entrada_almoco || null,
+      saida_almoco: almocoZerado ? null : formData.saida_almoco || null,
     };
 
     setSalvando(true);
     try {
       if (isEditing) {
-        await axios.put(
-          `${API_URL_HORAS}/${registroEmEdicao.id}`,
-          registroFinal
-        );
+        await axios.put(`${API_URL_HORAS}/${registroEmEdicao.id}`, {
+          ...formData,
+          funcionario_id: funcionarioEncontrado.id,
+          funcionario: funcionarioEncontrado.nome,
+          ...horariosNormalizados,
+        });
         setRegistroEmEdicao(null);
         setFormData(initialState);
+      } else if (emModoRemessa) {
+        await axios.post(`${API_URL_HORAS}/lote`, {
+          gerente: formData.gerente,
+          funcionario_id: funcionarioEncontrado.id,
+          funcionario: funcionarioEncontrado.nome,
+          datas: datasRemessaArray,
+          ...horariosNormalizados,
+        });
+        setAjustesManuaisRemessa({});
       } else {
-        await axios.post(API_URL_HORAS, registroFinal);
+        await axios.post(API_URL_HORAS, {
+          ...formData,
+          funcionario_id: funcionarioEncontrado.id,
+          funcionario: funcionarioEncontrado.nome,
+          ...horariosNormalizados,
+        });
 
         // Regra: Lançamento em Lote (D+1)
         const proximoDia = somarDiasISO(formData.data, 1);
@@ -588,10 +985,38 @@ function Form({
 
   return (
     <div className="bg-white p-6 rounded-lg shadow-md mb-8">
-      <div className="flex justify-between items-center mb-5">
-        <h2 className="text-2xl font-semibold text-gray-700">
-          {isEditing ? "Editar Registro" : "Novo Registro de Horas"}
-        </h2>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-2xl font-semibold text-gray-700">
+            {isEditing ? "Editar Registro" : "Novo Registro de Horas"}
+          </h2>
+          {!isEditing && (
+            <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100 p-1">
+              <button
+                type="button"
+                onClick={() => setModoLancamento("unico")}
+                className={`px-3 py-1 text-xs font-medium rounded-lg transition-all ${
+                  modoLancamento === "unico"
+                    ? "bg-white text-zinc-900 shadow-xs"
+                    : "text-zinc-600 hover:text-zinc-900"
+                }`}
+              >
+                Dia Único
+              </button>
+              <button
+                type="button"
+                onClick={() => setModoLancamento("remessa")}
+                className={`px-3 py-1 text-xs font-medium rounded-lg transition-all ${
+                  modoLancamento === "remessa"
+                    ? "bg-violet-600 text-white shadow-xs"
+                    : "text-zinc-600 hover:text-zinc-900"
+                }`}
+              >
+                Lançar em Remessa
+              </button>
+            </div>
+          )}
+        </div>
         {!isEditing && (
           <button
             type="button"
@@ -642,48 +1067,89 @@ function Form({
               options={nomesFuncionarios}
               placeholder="Selecione ou digite o funcionário..."
               ref={funcionarioRef}
-              nextRef={dataRef}
+              nextRef={emModoRemessa ? entradaRef : dataRef}
             />
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-          <div>
-            <label
-              htmlFor="data"
-              className={`block text-sm font-medium mb-1 ${
-                isDateWarning ? "text-red-600 font-bold" : "text-gray-600"
-              }`}
-            >
-              Data {isDateWarning && "(Fim de Semana / Feriado)"}
-            </label>
-            <input
-              type="date"
-              id="data"
-              name="data"
-              value={formData.data}
-              onChange={handleChange}
-              className={`w-full p-2 border rounded-md focus:ring-2 focus:outline-none ${
-                isDateWarning
-                  ? "border-red-500 bg-red-50 text-red-700 focus:ring-red-500"
-                  : "border-gray-300 focus:ring-blue-500"
-              }`}
-              ref={dataRef}
-              onKeyDown={(e) => handleKeyDown(e, entradaRef)}
-            />
-            {registroDuplicadoExistente && (
-              <div className="mt-1 text-xs text-amber-700 bg-amber-50 border border-amber-300 rounded px-2 py-1">
-                Já existe lançamento nesta data.{" "}
-                <button
-                  type="button"
-                  onClick={() => setRegistroEmEdicao(registroDuplicadoExistente)}
-                  className="font-semibold text-blue-700 underline hover:text-blue-900"
-                >
-                  Editar existente
-                </button>
-              </div>
-            )}
+
+        {emModoRemessa ? (
+          <BatchDateSelector
+            startDate={remessaInicio}
+            endDate={remessaFim}
+            onChangeRange={(ini, fim) => {
+              setRemessaInicio(ini);
+              setRemessaFim(fim);
+              setAjustesManuaisRemessa({});
+            }}
+            ignoreSaturdays={ignorarSabados}
+            onChangeIgnoreSaturdays={(val) => {
+              setIgnorarSabados(val);
+              setAjustesManuaisRemessa({});
+            }}
+            ignoreSundays={ignorarDomingos}
+            onChangeIgnoreSundays={(val) => {
+              setIgnorarDomingos(val);
+              setAjustesManuaisRemessa({});
+            }}
+            ignoreHolidays={ignorarFeriados}
+            onChangeIgnoreHolidays={(val) => {
+              setIgnorarFeriados(val);
+              setAjustesManuaisRemessa({});
+            }}
+            selectedDatesSet={datasSelecionadasRemessaSet}
+            existingDatesSet={datasJaLancadasFuncionario}
+            holidaysSet={feriadosSet}
+            onToggleDate={(iso, proximoEstado) =>
+              setAjustesManuaisRemessa((prev) => ({
+                ...prev,
+                [iso]: proximoEstado,
+              }))
+            }
+            onResetManual={() => setAjustesManuaisRemessa({})}
+            onClearAllSelection={handleDesmarcarTodosRemessa}
+            hasManualOverrides={Object.keys(ajustesManuaisRemessa).length > 0}
+            presets={PRESETS_PERIODO_GERAL}
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label
+                htmlFor="data"
+                className={`block text-sm font-medium mb-1 ${
+                  isDateWarning ? "text-red-600 font-bold" : "text-gray-600"
+                }`}
+              >
+                Data {isDateWarning && "(Fim de Semana / Feriado)"}
+              </label>
+              <SingleDatePickerPopover
+                id="data"
+                value={formData.data}
+                onChange={(novaData) =>
+                  setFormData((prev) => ({ ...prev, data: novaData }))
+                }
+                holidays={feriadosSet}
+                isWarning={isDateWarning}
+                placeholder="Selecionar data..."
+                ref={dataRef}
+                nextRef={entradaRef}
+              />
+              {registroDuplicadoExistente && (
+                <div className="mt-1 text-xs text-amber-700 bg-amber-50 border border-amber-300 rounded px-2 py-1">
+                  Já existe lançamento nesta data.{" "}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRegistroEmEdicao(registroDuplicadoExistente)
+                    }
+                    className="font-semibold text-blue-700 underline hover:text-blue-900"
+                  >
+                    Editar existente
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <div>
             <label
@@ -758,31 +1224,74 @@ function Form({
             />
           </div>
         </div>
-        <div className="flex justify-end gap-4">
-          {isEditing && (
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="text-xs">
+            {analiseHorario.status === "invalido" && (
+              <span className="inline-block px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium">
+                {analiseHorario.erro}
+              </span>
+            )}
+            {analiseHorario.status === "ok" && (
+              <span
+                className={`inline-block px-3 py-1.5 rounded-lg border font-medium ${
+                  analiseHorario.totalMinutosDia > 960
+                    ? "bg-amber-50 border-amber-300 text-amber-800"
+                    : "bg-gray-50 border-gray-200 text-gray-700"
+                }`}
+              >
+                Total calculado:{" "}
+                <strong>
+                  {formatarMinutos(analiseHorario.totalMinutosDia)}
+                </strong>{" "}
+                ({formatarMinutos(analiseHorario.minutosDiurnosDoDia)} diurnas
+                {analiseHorario.minutosNoturnosDoDia > 0 &&
+                  ` • ${formatarMinutos(
+                    Math.min(analiseHorario.minutosNoturnosDoDia, 420)
+                  )} noturnas`}
+                {!analiseHorario.temAlmoco && " • sem intervalo"}
+                {analiseHorario.viraDiaSeguinte && " • vira o dia"})
+              </span>
+            )}
+          </div>
+          <div className="flex justify-end gap-4 ml-auto">
+            {isEditing && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRegistroEmEdicao(null);
+                  setFormData(initialState);
+                }}
+                className="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600"
+              >
+                Cancelar
+              </button>
+            )}
             <button
-              type="button"
-              onClick={() => {
-                setRegistroEmEdicao(null);
-                setFormData(initialState);
-              }}
-              className="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600"
+              type="submit"
+              ref={submitButtonRef}
+              disabled={
+                salvando ||
+                (emModoRemessa && datasSelecionadasRemessaSet.size === 0)
+              }
+              className={`px-6 py-2 text-white rounded-md disabled:opacity-50 ${
+                emModoRemessa
+                  ? "bg-violet-600 hover:bg-violet-700"
+                  : "bg-blue-600 hover:bg-blue-700"
+              }`}
             >
-              Cancelar
+              {salvando
+                ? "Salvando..."
+                : isEditing
+                ? "Salvar Alterações"
+                : emModoRemessa
+                ? `Lançar ${datasSelecionadasRemessaSet.size} ${
+                    datasSelecionadasRemessaSet.size === 1
+                      ? "Dia em Remessa"
+                      : "Dias em Remessa"
+                  }`
+                : "Adicionar Registro"}
             </button>
-          )}
-          <button
-            type="submit"
-            ref={submitButtonRef}
-            disabled={salvando}
-            className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
-          >
-            {salvando
-              ? "Salvando..."
-              : isEditing
-              ? "Salvar Alterações"
-              : "Adicionar Registro"}
-          </button>
+          </div>
         </div>
       </form>
     </div>
@@ -790,7 +1299,7 @@ function Form({
 }
 
 // --- Componente da Tabela (Registros Recentes + Filtro Funcionário/Data + Exportar Excel) ---
-function Tabela({ registros, onEdit, onDelete }) {
+function Tabela({ registros, onEdit, onDelete, feriadosSet }) {
   const [filtro, setFiltro] = useState("");
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
@@ -845,7 +1354,12 @@ function Tabela({ registros, onEdit, onDelete }) {
     const ws = XLSX.utils.json_to_sheet(dataParaExportar);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Registros de Horas");
-    XLSX.writeFile(wb, "RegistrosHoras.xlsx");
+    const sufixoPeriodo = montarSufixoPeriodoArquivo(
+      dataInicio,
+      dataFim,
+      registrosFiltrados.map((r) => r.data)
+    );
+    XLSX.writeFile(wb, `RegistrosHoras${sufixoPeriodo}.xlsx`);
   };
 
   return (
@@ -864,7 +1378,7 @@ function Tabela({ registros, onEdit, onDelete }) {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5 items-end">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5 items-end">
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">
             Funcionário
@@ -882,41 +1396,30 @@ function Tabela({ registros, onEdit, onDelete }) {
           />
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-gray-500 mb-1">
-            Data Inicial
-          </label>
-          <input
-            type="date"
-            value={dataInicio}
-            onChange={(e) => {
-              setDataInicio(e.target.value);
-              setLimiteExibicao(30);
-            }}
-            className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none"
-          />
-        </div>
-
         <div className="flex gap-2 items-end">
           <div className="flex-1">
             <label className="block text-xs font-medium text-gray-500 mb-1">
-              Data Final
+              Período
             </label>
-            <input
-              type="date"
-              value={dataFim}
-              onChange={(e) => {
-                setDataFim(e.target.value);
+            <DateRangePickerPopover
+              startDate={dataInicio}
+              endDate={dataFim}
+              onChangeRange={(inicio, fim) => {
+                setDataInicio(inicio);
+                setDataFim(fim);
                 setLimiteExibicao(30);
               }}
-              className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              presets={PRESETS_PERIODO_GERAL}
+              holidays={feriadosSet}
+              placeholder="Filtrar por período..."
+              allowClear
             />
           </div>
           {temFiltrosAtivos && (
             <button
               type="button"
               onClick={handleLimparFiltros}
-              className="px-3 py-2 text-sm text-gray-600 bg-gray-100 border border-gray-300 rounded-md hover:bg-gray-200 whitespace-nowrap"
+              className="px-3 py-2 text-sm text-gray-600 bg-gray-100 border border-gray-300 rounded-xl hover:bg-gray-200 whitespace-nowrap"
             >
               Limpar
             </button>
@@ -1028,6 +1531,23 @@ function CadastroFuncionariosView({ funcionarios, onFuncionariosChange }) {
   };
   const [formData, setFormData] = useState(initialState);
   const [editFuncId, setEditFuncId] = useState(null);
+  const [filtroStatus, setFiltroStatus] = useState("todos");
+
+  const contagemStatus = useMemo(() => {
+    const ativos = funcionarios.filter((f) => f.ativo !== false).length;
+    const inativos = funcionarios.length - ativos;
+    return { todos: funcionarios.length, ativos, inativos };
+  }, [funcionarios]);
+
+  const funcionariosExibidos = useMemo(() => {
+    if (filtroStatus === "ativos") {
+      return funcionarios.filter((f) => f.ativo !== false);
+    }
+    if (filtroStatus === "inativos") {
+      return funcionarios.filter((f) => f.ativo === false);
+    }
+    return funcionarios;
+  }, [funcionarios, filtroStatus]);
 
   // Refs
   const nomeRef = useRef(null);
@@ -1102,16 +1622,73 @@ function CadastroFuncionariosView({ funcionarios, onFuncionariosChange }) {
       setFormData(initialState);
       setEditFuncId(null);
     } catch (error) {
+      if (
+        !editFuncId &&
+        error.response?.status === 409 &&
+        error.response?.data?.code === "FUNCIONARIO_INATIVO" &&
+        error.response?.data?.funcionario
+      ) {
+        const inativo = error.response.data.funcionario;
+        const confirmarReadmissao = window.confirm(
+          `O funcionário "${inativo.nome}" (CPF ${inativo.cpf}) já consta no banco de dados como INATIVO.\n\nDeseja realizar a READMISSÃO (reativar o mesmo cadastro e vínculo de histórico, atualizando função, salário e insalubridade)?`
+        );
+        if (confirmarReadmissao) {
+          try {
+            await axios.put(`${API_URL_FUNCIONARIOS}/${inativo.id}`, {
+              ...payload,
+              ativo: true,
+            });
+            onFuncionariosChange();
+            setFormData(initialState);
+            setEditFuncId(null);
+            return;
+          } catch (errReativar) {
+            alert(
+              errReativar.response?.data?.message ||
+                "Erro ao reativar funcionário."
+            );
+            return;
+          }
+        }
+        return;
+      }
+
       const msg =
         error.response?.data?.message || "Erro ao salvar funcionário.";
       alert(msg);
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm("Excluir funcionário?")) {
+  const handleToggleAtivo = async (func) => {
+    const vaiInativar = func.ativo !== false;
+    const pergunta = vaiInativar
+      ? `Inativar "${func.nome}"?\n\n• Ele deixará de aparecer para novos lançamentos de horas.\n• O histórico de horas permanece salvo para fechamento e futura readmissão.`
+      : `Reativar (readmitir) "${func.nome}" para voltar a lançar horas?`;
+
+    if (!window.confirm(pergunta)) return;
+
+    try {
+      await axios.patch(`${API_URL_FUNCIONARIOS}/${func.id}/status`, {
+        ativo: !vaiInativar,
+      });
+      onFuncionariosChange();
+    } catch {
+      alert("Erro ao alterar status do funcionário.");
+    }
+  };
+
+  const handleDelete = async (func) => {
+    const qtd = Number(func.total_registros || 0);
+    const mensagem =
+      qtd > 0
+        ? `ATENÇÃO: "${func.nome}" possui ${qtd} ${
+            qtd === 1 ? "registro de hora lançado" : "registros de horas lançados"
+          }.\n\n• Ao EXCLUIR, o funcionário E todos os ${qtd} registros de horas dele serão apagados definitivamente do banco.\n• Se for um desligamento e você quiser manter o histórico (ou readmitir no futuro), cancele e clique em "Inativar".\n\nDeseja realmente EXCLUIR tudo definitivamente?`
+        : `Excluir definitivamente o cadastro de "${func.nome}"?`;
+
+    if (window.confirm(mensagem)) {
       try {
-        await axios.delete(`${API_URL_FUNCIONARIOS}/${id}`);
+        await axios.delete(`${API_URL_FUNCIONARIOS}/${func.id}`);
         onFuncionariosChange();
       } catch {
         alert("Erro ao excluir.");
@@ -1223,56 +1800,136 @@ function CadastroFuncionariosView({ funcionarios, onFuncionariosChange }) {
         </div>
       </form>
 
-      <div className="mt-8 overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Nome
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                CPF
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Função
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Salário
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Insal.
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Ações
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {funcionarios.map((f) => (
-              <tr key={f.id} className="hover:bg-gray-50">
-                <td className="px-4 py-2">{f.nome}</td>
-                <td className="px-4 py-2">{f.cpf}</td>
-                <td className="px-4 py-2">{f.funcao}</td>
-                <td className="px-4 py-2">{formatarMoeda(f.salario)}</td>
-                <td className="px-4 py-2">{f.insalubridade ? "Sim" : "Não"}</td>
-                <td className="px-4 py-2">
-                  <button
-                    onClick={() => handleEdit(f)}
-                    className="text-blue-600 hover:text-blue-800 mr-3"
-                  >
-                    Editar
-                  </button>
-                  <button
-                    onClick={() => handleDelete(f.id)}
-                    className="text-red-600 hover:text-red-800"
-                  >
-                    Excluir
-                  </button>
-                </td>
-              </tr>
+      <div className="mt-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex gap-1.5">
+            {[
+              ["todos", `Todos (${contagemStatus.todos})`],
+              ["ativos", `Ativos (${contagemStatus.ativos})`],
+              ["inativos", `Inativos (${contagemStatus.inativos})`],
+            ].map(([valor, rotulo]) => (
+              <button
+                key={valor}
+                type="button"
+                onClick={() => setFiltroStatus(valor)}
+                className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
+                  filtroStatus === valor
+                    ? "bg-zinc-900 text-white border-zinc-900"
+                    : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50"
+                }`}
+              >
+                {rotulo}
+              </button>
             ))}
-          </tbody>
-        </table>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Nome
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  CPF
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Função
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Salário
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Insal.
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Ações
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {funcionariosExibidos.length === 0 && (
+                <tr>
+                  <td
+                    colSpan="7"
+                    className="px-4 py-4 text-center text-sm text-gray-500"
+                  >
+                    Nenhum funcionário encontrado neste filtro.
+                  </td>
+                </tr>
+              )}
+              {funcionariosExibidos.map((f) => {
+                const isAtivo = f.ativo !== false;
+                return (
+                  <tr
+                    key={f.id}
+                    className={`hover:bg-gray-50 ${
+                      !isAtivo ? "bg-gray-50/60 text-gray-500" : ""
+                    }`}
+                  >
+                    <td className="px-4 py-2 font-medium">
+                      {f.nome}
+                      {Number(f.total_registros) > 0 && (
+                        <span className="ml-2 text-xs text-gray-400 font-normal">
+                          ({f.total_registros}{" "}
+                          {Number(f.total_registros) === 1 ? "reg." : "regs."})
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2">
+                      {isAtivo ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                          Ativo
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-200 text-zinc-700">
+                          Inativo
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2">{f.cpf}</td>
+                    <td className="px-4 py-2">{f.funcao}</td>
+                    <td className="px-4 py-2">{formatarMoeda(f.salario)}</td>
+                    <td className="px-4 py-2">
+                      {f.insalubridade ? "Sim" : "Não"}
+                    </td>
+                    <td className="px-4 py-2 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(f)}
+                        className="text-blue-600 hover:text-blue-800 mr-3"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleAtivo(f)}
+                        className={`mr-3 font-medium ${
+                          isAtivo
+                            ? "text-amber-600 hover:text-amber-800"
+                            : "text-emerald-600 hover:text-emerald-800"
+                        }`}
+                      >
+                        {isAtivo ? "Inativar" : "Reativar"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(f)}
+                        className="text-red-600 hover:text-red-800"
+                      >
+                        Excluir
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
@@ -1438,7 +2095,12 @@ function CadastroGerentesView({
 }
 
 // --- Bloco de Cadastro de Feriados do Ano ---
-function CadastroFeriadosView({ feriados, onFeriadosChange, setFeriadosLocal }) {
+function CadastroFeriadosView({
+  feriados,
+  feriadosSet,
+  onFeriadosChange,
+  setFeriadosLocal,
+}) {
   const anoAtual = String(new Date().getFullYear());
   const [dataFeriado, setDataFeriado] = useState("");
   const [descricao, setDescricao] = useState("");
@@ -1621,11 +2283,11 @@ function CadastroFeriadosView({ feriados, onFeriadosChange, setFeriadosLocal }) 
           <label className="block text-sm font-medium text-gray-600 mb-1">
             Data do Feriado
           </label>
-          <input
-            type="date"
+          <SingleDatePickerPopover
             value={dataFeriado}
-            onChange={(e) => setDataFeriado(e.target.value)}
-            className="w-full p-2 border border-gray-300 rounded"
+            onChange={setDataFeriado}
+            holidays={feriadosSet}
+            placeholder="Selecionar data do feriado..."
           />
         </div>
         <div>
@@ -1741,6 +2403,7 @@ function ResumoTabela({ registros, funcionarios, feriadosSet, onEditRegistro }) 
         cpf: f.cpf,
         salario: Number(f.salario || 0),
         insalubridade: Boolean(f.insalubridade),
+        ativo: f.ativo !== false,
         normais: 0,
         he50: 0,
         he100: 0,
@@ -1751,7 +2414,7 @@ function ResumoTabela({ registros, funcionarios, feriadosSet, onEditRegistro }) 
       funcIdByNome.set(String(f.nome || "").trim().toLowerCase(), Number(f.id));
     });
 
-    const LIMITE_DIARIO_MINUTOS = 528; // 8h48
+    const LIMITE_DIARIO_MINUTOS = 504; // 8h24
     const LIMITE_HN_MINUTOS = 420; // 7h00
 
     const registrosFiltrados = registros.filter((reg) => {
@@ -1800,13 +2463,15 @@ function ResumoTabela({ registros, funcionarios, feriadosSet, onEditRegistro }) 
         ? "Fim de Semana"
         : "Dia Útil";
 
-      const minEntrada = parseTime(entrada);
-      const minSaidaAlmoco = parseTime(entrada_almoco);
-      const minVoltaAlmoco = parseTime(saida_almoco);
-      const minSaida = parseTime(saida);
+      const analise = analisarTurno({
+        entrada,
+        saida,
+        entrada_almoco,
+        saida_almoco,
+      });
 
-      // Se faltar entrada ou saída, registra no detalhamento como incompleto para fácil conferência
-      if (minEntrada === null || minSaida === null) {
+      // Se faltar entrada/saída ou tiver horário inconsistente, registra no detalhamento sem distorcer a soma
+      if (analise.status !== "ok") {
         stats.detalhes.push({
           id: reg.id,
           data: dataString,
@@ -1822,44 +2487,21 @@ function ResumoTabela({ registros, funcionarios, feriadosSet, onEditRegistro }) 
           he100: 0,
           hn100: 0,
           incompleto: true,
+          erroHorario:
+            analise.status === "invalido" ? analise.erro : undefined,
           registroOriginal: reg,
         });
         return;
       }
 
-      const temAlmoco = minSaidaAlmoco !== null && minVoltaAlmoco !== null;
-
-      let totalMinutosDia;
-      if (!temAlmoco) {
-        totalMinutosDia =
-          minSaida < minEntrada
-            ? minSaida + 1440 - minEntrada
-            : minSaida - minEntrada;
-      } else {
-        const minutosManha =
-          minSaidaAlmoco < minEntrada
-            ? minSaidaAlmoco + 1440 - minEntrada
-            : minSaidaAlmoco - minEntrada;
-        const minutosTarde =
-          minSaida < minVoltaAlmoco
-            ? minSaida + 1440 - minVoltaAlmoco
-            : minSaida - minVoltaAlmoco;
-        totalMinutosDia = minutosManha + minutosTarde;
-      }
-      if (totalMinutosDia <= 0) return;
-
-      const minutosNoturnosDoDia = !temAlmoco
-        ? getMinutosNoturnos(entrada, saida)
-        : getMinutosNoturnos(entrada, entrada_almoco) +
-          getMinutosNoturnos(saida_almoco, saida);
+      const {
+        minutosNoturnosDoDia,
+        minutosDiurnosDoDia,
+      } = analise;
 
       const noturnasParaSoma = Math.min(
         minutosNoturnosDoDia,
         LIMITE_HN_MINUTOS
-      );
-      const minutosDiurnosDoDia = Math.max(
-        0,
-        totalMinutosDia - minutosNoturnosDoDia
       );
 
       let diaNormais = 0;
@@ -1916,7 +2558,10 @@ function ResumoTabela({ registros, funcionarios, feriadosSet, onEditRegistro }) 
       entry.detalhes.sort((a, b) => a.data.localeCompare(b.data));
     });
 
-    return Array.from(funcStatsById.values());
+    // Funcionários ativos aparecem sempre; inativos aparecem apenas se tiveram horas no período selecionado
+    return Array.from(funcStatsById.values()).filter(
+      (entry) => entry.ativo || entry.detalhes.length > 0
+    );
   }, [registros, funcionarios, dataInicio, dataFim, feriadosSet]);
 
   const handleExport = () => {
@@ -1936,7 +2581,12 @@ function ResumoTabela({ registros, funcionarios, feriadosSet, onEditRegistro }) 
     const ws = XLSX.utils.json_to_sheet(dataParaExportar);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Resumo de Horas");
-    XLSX.writeFile(wb, "ResumoHoras.xlsx");
+    const sufixoPeriodo = montarSufixoPeriodoArquivo(
+      dataInicio,
+      dataFim,
+      registros.map((r) => r.data)
+    );
+    XLSX.writeFile(wb, `ResumoHoras${sufixoPeriodo}.xlsx`);
   };
 
   const handleExportDetalheFuncionario = (e, item) => {
@@ -1977,7 +2627,13 @@ function ResumoTabela({ registros, funcionarios, feriadosSet, onEditRegistro }) 
     const ws = XLSX.utils.json_to_sheet(linhas);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Espelho Dia a Dia");
-    const nomeArquivo = `Espelho_${item.nome.replace(/\s+/g, "_")}.xlsx`;
+    const sufixoPeriodo = montarSufixoPeriodoArquivo(
+      dataInicio,
+      dataFim,
+      item.detalhes.map((d) => d.data)
+    );
+    const nomeLimpo = item.nome.trim().replace(/\s+/g, "_");
+    const nomeArquivo = `Espelho_${nomeLimpo}${sufixoPeriodo}.xlsx`;
     XLSX.writeFile(wb, nomeArquivo);
   };
 
@@ -1997,29 +2653,22 @@ function ResumoTabela({ registros, funcionarios, feriadosSet, onEditRegistro }) 
         </button>
       </div>
       <div className="flex flex-wrap justify-between gap-4 mb-6 items-end">
-        <div className="flex flex-wrap gap-4 items-end">
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">
-              Data Inicial
-            </label>
-            <input
-              type="date"
-              value={dataInicio}
-              onChange={(e) => setDataInicio(e.target.value)}
-              className="border border-gray-300 p-2 rounded"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">
-              Data Final
-            </label>
-            <input
-              type="date"
-              value={dataFim}
-              onChange={(e) => setDataFim(e.target.value)}
-              className="border border-gray-300 p-2 rounded"
-            />
-          </div>
+        <div className="w-full sm:w-80">
+          <label className="block text-xs font-medium text-gray-500 mb-1">
+            Período de Apuração
+          </label>
+          <DateRangePickerPopover
+            startDate={dataInicio}
+            endDate={dataFim}
+            onChangeRange={(inicio, fim) => {
+              setDataInicio(inicio);
+              setDataFim(fim);
+            }}
+            presets={PRESETS_RESUMO}
+            holidays={feriadosSet}
+            placeholder="Selecionar período de apuração..."
+            allowClear
+          />
         </div>
         <span className="text-xs text-gray-500">
           Clique em um funcionário na tabela para conferir o cálculo dia a dia.
@@ -2069,6 +2718,11 @@ function ResumoTabela({ registros, funcionarios, feriadosSet, onEditRegistro }) 
                           {aberto ? "▼" : "▶"}
                         </span>
                         <span>{item.nome}</span>
+                        {!item.ativo && (
+                          <span className="px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-700 text-[11px] font-medium">
+                            Inativo
+                          </span>
+                        )}
                         <span className="text-xs text-gray-400 font-normal">
                           ({item.detalhes.length})
                         </span>
@@ -2502,6 +3156,7 @@ export default function App() {
               registros={registros}
               onEdit={handleEditRegistro}
               onDelete={handleDeleteRegistro}
+              feriadosSet={feriadosSet}
             />
           )}
         </div>
@@ -2535,6 +3190,7 @@ export default function App() {
               />
               <CadastroFeriadosView
                 feriados={feriados}
+                feriadosSet={feriadosSet}
                 onFeriadosChange={fetchFeriados}
                 setFeriadosLocal={setFeriados}
               />

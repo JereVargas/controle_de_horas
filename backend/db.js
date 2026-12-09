@@ -51,6 +51,16 @@ if (process.env.DB_HOST) {
         )
       `);
 
+      // Garante coluna ativo na tabela funcionarios (suporte a desligamento/readmissão)
+      const [colsFuncAtivo] = await connection.query(
+        "SHOW COLUMNS FROM funcionarios LIKE 'ativo'"
+      );
+      if (colsFuncAtivo.length === 0) {
+        await connection.query(
+          "ALTER TABLE funcionarios ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT TRUE"
+        );
+      }
+
       // Garante coluna funcionario_id na tabela horas (migração compatível com bancos existentes)
       const [cols] = await connection.query(
         "SHOW COLUMNS FROM horas LIKE 'funcionario_id'"
@@ -117,7 +127,8 @@ if (process.env.DB_HOST) {
       cpf TEXT NOT NULL UNIQUE,
       funcao TEXT,
       salario REAL DEFAULT 0,
-      insalubridade INTEGER DEFAULT 0
+      insalubridade INTEGER DEFAULT 0,
+      ativo INTEGER NOT NULL DEFAULT 1
     );
 
     CREATE TABLE IF NOT EXISTS horas (
@@ -143,6 +154,15 @@ if (process.env.DB_HOST) {
       nome TEXT NOT NULL UNIQUE
     );
   `);
+
+  // Migração para banco SQLite já existente sem coluna ativo em funcionarios
+  const colunasFunc = sqlite.prepare("PRAGMA table_info(funcionarios)").all();
+  const temColunaAtivo = colunasFunc.some((col) => col.name === "ativo");
+  if (!temColunaAtivo) {
+    sqlite.exec(
+      "ALTER TABLE funcionarios ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1;"
+    );
+  }
 
   // Migração para banco SQLite já existente sem coluna funcionario_id
   const colunasHoras = sqlite.prepare("PRAGMA table_info(horas)").all();

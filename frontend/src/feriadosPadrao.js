@@ -1059,5 +1059,1097 @@ export const FERIADOS_INICIAIS = [
   {
     "data": "2043-12-25",
     "descricao": "Natal"
+  },
+  {
+    "data": "2044-04-15",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2044-04-17",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2044-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2044-06-16",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2044-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2044-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2044-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2044-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2044-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2044-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2044-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2044-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2044-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2045-04-07",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2045-04-09",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2045-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2045-06-08",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2045-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2045-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2045-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2045-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2045-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2045-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2045-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2045-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2045-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2046-03-23",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2046-03-25",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2046-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2046-05-24",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2046-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2046-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2046-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2046-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2046-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2046-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2046-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2046-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2046-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2047-04-12",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2047-04-14",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2047-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2047-06-13",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2047-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2047-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2047-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2047-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2047-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2047-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2047-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2047-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2047-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2048-04-03",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2048-04-05",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2048-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2048-06-04",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2048-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2048-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2048-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2048-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2048-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2048-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2048-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2048-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2048-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2049-04-16",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2049-04-18",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2049-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2049-06-17",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2049-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2049-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2049-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2049-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2049-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2049-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2049-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2049-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2049-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2050-04-08",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2050-04-10",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2050-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2050-06-09",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2050-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2050-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2050-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2050-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2050-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2050-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2050-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2050-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2050-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2051-03-31",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2051-04-02",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2051-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2051-06-01",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2051-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2051-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2051-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2051-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2051-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2051-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2051-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2051-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2051-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2052-04-19",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2052-04-21",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2052-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2052-06-20",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2052-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2052-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2052-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2052-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2052-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2052-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2052-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2052-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2052-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2053-04-04",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2053-04-06",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2053-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2053-06-05",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2053-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2053-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2053-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2053-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2053-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2053-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2053-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2053-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2053-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2054-03-27",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2054-03-29",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2054-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2054-05-28",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2054-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2054-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2054-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2054-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2054-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2054-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2054-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2054-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2054-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2055-04-16",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2055-04-18",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2055-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2055-06-17",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2055-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2055-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2055-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2055-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2055-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2055-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2055-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2055-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2055-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2056-03-31",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2056-04-02",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2056-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2056-06-01",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2056-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2056-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2056-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2056-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2056-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2056-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2056-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2056-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2056-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2057-04-20",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2057-04-22",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2057-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2057-06-21",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2057-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2057-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2057-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2057-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2057-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2057-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2057-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2057-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2057-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2058-04-12",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2058-04-14",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2058-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2058-06-13",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2058-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2058-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2058-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2058-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2058-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2058-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2058-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2058-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2058-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2059-03-28",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2059-03-30",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2059-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2059-05-29",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2059-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2059-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2059-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2059-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2059-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2059-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2059-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2059-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2059-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2060-04-16",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2060-04-18",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2060-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2060-06-17",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2060-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2060-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2060-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2060-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2060-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2060-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2060-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2060-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2060-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2061-04-08",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2061-04-10",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2061-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2061-06-09",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2061-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2061-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2061-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2061-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2061-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2061-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2061-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2061-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2061-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2062-03-24",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2062-03-26",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2062-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2062-05-25",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2062-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2062-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2062-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2062-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2062-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2062-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2062-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2062-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2062-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2063-04-13",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2063-04-15",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2063-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2063-06-14",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2063-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2063-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2063-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2063-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2063-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2063-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2063-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2063-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2063-12-25",
+    "descricao": "Natal"
+  },
+  {
+    "data": "2064-04-04",
+    "descricao": "Sexta-feira Santa"
+  },
+  {
+    "data": "2064-04-06",
+    "descricao": "Tiradentes"
+  },
+  {
+    "data": "2064-05-01",
+    "descricao": "Dia do Trabalhador"
+  },
+  {
+    "data": "2064-06-05",
+    "descricao": "Corpus Christi"
+  },
+  {
+    "data": "2064-09-07",
+    "descricao": "Independência do Brasil"
+  },
+  {
+    "data": "2064-10-11",
+    "descricao": "Divisão do Estado"
+  },
+  {
+    "data": "2064-10-12",
+    "descricao": "Nossa Senhora Aparecida"
+  },
+  {
+    "data": "2064-11-02",
+    "descricao": "Finados"
+  },
+  {
+    "data": "2064-11-15",
+    "descricao": "Proclamação da República"
+  },
+  {
+    "data": "2064-11-20",
+    "descricao": "Dia da Consciência Negra"
+  },
+  {
+    "data": "2064-12-08",
+    "descricao": "Feriado Municipal (08/12)"
+  },
+  {
+    "data": "2064-12-20",
+    "descricao": "Feriado Municipal (20/12)"
+  },
+  {
+    "data": "2064-12-25",
+    "descricao": "Natal"
   }
 ];

@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS funcionarios (
   cpf VARCHAR(20) NOT NULL UNIQUE,
   funcao VARCHAR(100),
   salario DECIMAL(10, 2) DEFAULT 0,
-  insalubridade BOOLEAN DEFAULT FALSE
+  insalubridade BOOLEAN DEFAULT FALSE,
+  ativo BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 CREATE TABLE IF NOT EXISTS horas (
@@ -22,7 +23,7 @@ CREATE TABLE IF NOT EXISTS horas (
   saida_almoco TIME NULL,
   CONSTRAINT fk_horas_funcionario
     FOREIGN KEY (funcionario_id) REFERENCES funcionarios(id)
-    ON DELETE SET NULL
+    ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS feriados (
